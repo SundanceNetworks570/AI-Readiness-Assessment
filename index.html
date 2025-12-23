@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>AI Readiness Assessment</title>
+
+  <!-- jsPDF for PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.3/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    /* ---------------- Theme Tokens ---------------- */
+    :root{
+      /* Dark theme default */
+      --bg: #0c0a12;
+      --bg-grad-1: #2a0f1b;
+      --bg-grad-2: #1b1a2d;
+
+      --card: #16121f;
+      --card-2: #120f1a;
+
+      --text: #f6ecf0;
+      --muted: #c7a6b1;
+
+      --accent: #e65a6b;    /* main red */
+      --accent-2: #ffb3bc;  /* soft accent */
+      --accent-3: #b73a4a;  /* deeper red */
+
+      --good: #9bffb0;
+      --warn: #ffd27a;
+      --bad:  #ff8f8f;
+
+      --border: #3a2330;
+      --input-bg: #0f0c18;
+    }
+
+    /* Light theme overrides */
+    html[data-theme="light"]{
+      --bg: #f7f2f4;
+      --bg-grad-1: #ffe5ea;
+      --bg-grad-2: #f3eef6;
+
+      --card: #ffffff;
+      --card-2: #faf7f9;
+
+      --text: #160f14;
+      --muted: #6e515c;
+
+      --accent: #cc3e50;
+      --accent-2: #ffb3bc;
+      --accent-3: #9f2b3a;
+
+      --border: #e7d5db;
+      --input-bg: #ffffff;
+    }
+
+    /* ---------------- Page Layout ---------------- */
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(1000px 700px at 20% -10%, var(--bg-grad-1) 0%, transparent 55%),
+        radial-gradient(900px 700px at 120% 10%, var(--bg-grad-2) 0%, transparent 50%),
+        var(--bg);
+      color: var(--text);
+      margin:0; padding:22px;
+      transition: background .25s ease, color .25s ease;
+    }
+
+    .container{
+      max-width:1100px;
+      margin:0 auto;
+      display:grid;
+      gap:14px;
+    }
+
+    .card{
+      background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:16px;
+      box-shadow:0 10px 30px rgba(0,0,0,.20);
+      transition: background .25s ease, border-color .25s ease;
+    }
+
+    /* ---------------- 1) BRAND NAME ONLY ---------------- */
+    .logo-section{
+      max-width:1100px;
+      margin:0 auto;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:20px 10px 6px 10px;
+    }
+
+    .brand-name{
+      font-size:32px;
+      font-weight:900;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      background: linear-gradient(90deg, #ff9a3c, #ff4b5c, #ff7eb3);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+      text-shadow:0 2px 8px rgba(0,0,0,.45);
+    }
+
+    /* ---------------- 2) ADDRESS ONLY ---------------- */
+    .address-section{
+      max-width:1100px; margin:0 auto 8px auto;
+      text-align:center;
+      font-size:14px;
+      color:var(--muted);
+      line-height:1.55;
+      padding:4px 10px 12px 10px;
+      border-bottom:1px dashed var(--border);
+    }
+    .address-section a{
+      color:var(--accent-2); text-decoration:none;
+    }
+    .address-section a:hover{ text-decoration:underline; }
+
+    /* ---------------- Headline/Subheadline ---------------- */
+    .title-card{
+      display:flex; flex-direction:column; gap:6px;
+      text-align:left;
+    }
+    .title-card h1{
+      margin:0; font-size: clamp(22px, 2.3vw, 30px);
+      line-height:1.2; letter-spacing:.2px;
+    }
+    .title-card .subtitle{
+      color:var(--muted); font-size:14px;
+      max-width:850px;
+    }
+
+    /* ---------------- Form Controls ---------------- */
+    .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media (max-width: 900px){ .row{ grid-template-columns:1fr; } }
+
+    label{ display:block; font-weight:600; margin-bottom:6px; }
+
+    input[type="text"], input[type="email"], input[type="date"], textarea, select{
+      width:100%; box-sizing:border-box; padding:10px 12px;
+      border-radius:10px; border:1px solid var(--border);
+      background:var(--input-bg); color:var(--text);
+      outline:none; transition: border-color .2s ease, background .2s ease;
+    }
+    input:focus, textarea:focus, select:focus{
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+    textarea{ min-height:90px; resize:vertical; }
+
+    /* ---------------- Buttons row ---------------- */
+    .actions{
+      display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+      margin-top:12px;
+    }
+
+    button{
+      cursor:pointer; border:none; border-radius:12px; padding:10px 12px; font-weight:800;
+      background: var(--accent); color: #13070b;
+      box-shadow:0 6px 18px rgba(230,90,107,.35);
+      transition: transform .05s ease, background .2s ease;
+      white-space:nowrap;
+    }
+    button:hover{ transform: translateY(-1px); background: var(--accent-3); color:#fff; }
+    button.secondary{
+      background:var(--input-bg); color:var(--text); border:1px solid var(--border);
+      box-shadow:none;
+    }
+    button.secondary:hover{
+      background: color-mix(in srgb, var(--input-bg) 80%, var(--accent-2));
+      color: var(--text);
+    }
+    button.ghost{
+      background:transparent; color:var(--text); border:1px dashed var(--border);
+      box-shadow:none;
+    }
+
+    .theme-toggle{
+      display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted);
+      padding:6px 8px; border-radius:999px; border:1px solid var(--border);
+      background:var(--input-bg);
+    }
+    .theme-toggle input{ transform: translateY(1px); }
+
+    /* ---------------- Sections / Questions ---------------- */
+    .section-title{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      border-bottom:1px dashed var(--border); padding-bottom:8px; margin-bottom:10px;
+    }
+    .section-title h2{ font-size:18px; margin:0; }
+    .help{ font-size:12px; color:var(--muted); }
+
+    .question{
+      display:grid; grid-template-columns: 1fr 155px 160px; gap:10px;
+      padding:10px; border:1px solid var(--border);
+      border-radius:12px;
+      background: color-mix(in srgb, var(--card) 65%, transparent);
+      margin-bottom:8px;
+    }
+    .question:hover{ border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+    .question .qtext{ font-weight:600; }
+    .question .qdesc{ color:var(--muted); font-size:12px; margin-top:4px; }
+    .question select{ height:42px; }
+    .question input[type="text"]{ height:42px; }
+    @media (max-width: 900px){ .question{ grid-template-columns: 1fr; } }
+
+    .scorebox{ display:flex; gap:8px; align-items:center; font-size:14px; color:var(--muted); }
+
+    .pill{
+      padding:4px 8px; border-radius:999px; font-weight:800; font-size:12px; letter-spacing:.2px;
+      background:var(--input-bg); border:1px solid var(--border); color:var(--text);
+    }
+    .pill.good{ border-color:#2d6b45; color:var(--good); }
+    .pill.warn{ border-color:#6b5a2d; color:var(--warn); }
+    .pill.bad{ border-color:#6b2d2d; color:var(--bad); }
+
+    /* ---------------- Summary Tiles ---------------- */
+    .totals{ display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; }
+    @media (max-width: 900px){ .totals{ grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px){ .totals{ grid-template-columns: 1fr; } }
+
+    .total-card{
+      background:var(--input-bg); border:1px solid var(--border); border-radius:12px; padding:12px;
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .total-card .name{
+      color:var(--muted); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.6px;
+    }
+    .total-card .value{ font-size:22px; font-weight:900; }
+    .total-card .small{ color:var(--muted); font-size:12px; }
+
+    .checkbox-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:8px; }
+    @media (max-width: 900px){ .checkbox-grid{ grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 520px){ .checkbox-grid{ grid-template-columns: 1fr; } }
+
+    .check{
+      background:var(--input-bg); border:1px solid var(--border); border-radius:10px; padding:8px;
+      display:flex; gap:8px; align-items:flex-start;
+    }
+
+    .hr{ height:1px; background:var(--border); margin:10px 0; }
+    .print-note{ color:var(--muted); font-size:12px; margin-top:4px; }
+
+    @media print{
+      body{ background:white; color:black; padding:0; }
+      .card{ box-shadow:none; background:white; border:1px solid #ddd; }
+      button, .theme-toggle{ display:none; }
+      input,textarea,select{ border:1px solid #ccc; background:white; color:black; }
+      .question{ background:white; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- 1) BRAND TEXT ONLY -->
+  <section class="logo-section">
+    <div class="brand-name">Sundance Networks</div>
+  </section>
+
+  <!-- 2) ADDRESS ONLY -->
+  <section class="address-section">
+    811 Ann St. • Stroudsburg, PA 18360 • 570-476-1320 •
+    <a href="mailto:support@sundancenetworks.com">support@sundancenetworks.com</a>
+  </section>
+
+  <!-- REST OF THE FORM BELOW -->
+  <form id="aiReadinessForm" class="container">
+
+    <!-- TITLE + ACTIONS -->
+    <section class="card">
+      <div class="title-card">
+        <h1>AI Readiness Assessment</h1>
+        <div class="subtitle">
+          Assess a client’s organizational readiness to adopt AI (strategy, data, tech, people, risk, and value).
+        </div>
+      </div>
+
+      <div class="actions">
+        <label class="theme-toggle" title="Toggle light/dark theme">
+          <input type="checkbox" id="themeSwitch">
+          <span id="themeLabel">Dark mode</span>
+        </label>
+
+        <button type="button" onclick="generatePDF()">Generate Report (PDF)</button>
+        <button type="button" onclick="downloadHTML()">Save/Download HTML</button>
+        <button type="button" class="secondary" onclick="exportJSON()">Export JSON</button>
+        <button type="button" class="ghost" onclick="window.print()">Print</button>
+        <button type="button" class="secondary" onclick="resetForm()">Reset</button>
+      </div>
+    </section>
+
+    <!-- CLIENT INFO -->
+    <section class="card">
+      <div class="section-title">
+        <h2>Client & Engagement Info</h2>
+        <div class="help">Basic context for scoring and follow-ups.</div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Client Organization</label>
+          <input type="text" name="client_org" placeholder="Company / agency / department" />
+        </div>
+        <div>
+          <label>Primary Contact</label>
+          <input type="text" name="primary_contact" placeholder="Name + role" />
+        </div>
+        <div>
+          <label>Email</label>
+          <input type="email" name="contact_email" placeholder="name@company.com" />
+        </div>
+        <div>
+          <label>Assessment Date</label>
+          <input type="date" name="assessment_date" />
+        </div>
+        <div>
+          <label>Industry / Sector</label>
+          <input type="text" name="industry" placeholder="e.g., Healthcare, Media, Gov, Retail" />
+        </div>
+        <div>
+          <label>Business Model / Key Services</label>
+          <input type="text" name="business_model" placeholder="Short summary" />
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>Assessment Scope & Goals</label>
+        <textarea name="scope_goals" placeholder="What the client wants AI to help with, and why now."></textarea>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section class="card" id="summaryCard">
+      <div class="section-title">
+        <h2>Readiness Summary</h2>
+        <div class="help">Scores auto-update as you fill the form.</div>
+      </div>
+      <div class="totals">
+        <div class="total-card">
+          <div class="name">Overall Readiness</div>
+          <div class="value" id="overallScore">0.0 / 5</div>
+          <div class="small" id="overallLabel">Not scored yet</div>
+        </div>
+        <div class="total-card">
+          <div class="name">Strategy & Leadership</div>
+          <div class="value" id="score_strategy">0.0</div>
+          <div class="small">Avg per question</div>
+        </div>
+        <div class="total-card">
+          <div class="name">Data Readiness</div>
+          <div class="value" id="score_data">0.0</div>
+          <div class="small">Avg per question</div>
+        </div>
+        <div class="total-card">
+          <div class="name">Tech & Architecture</div>
+          <div class="value" id="score_tech">0.0</div>
+          <div class="small">Avg per question</div>
+        </div>
+        <div class="total-card">
+          <div class="name">People & Skills</div>
+          <div class="value" id="score_people">0.0</div>
+          <div class="small">Avg per question</div>
+        </div>
+        <div class="total-card">
+          <div class="name">Process & Ops</div>
+          <div class="value" id="score_process">0.0</div>
+          <div class="small">Avg per question</div>
+        </div>
+        <div class="total-card">
+          <div class="name">Security, Risk & Governance</div>
+          <div class="value" id="score_risk">0.0</div>
+          <div class="small">Avg per question</div>
+        </div>
+        <div class="total-card">
+          <div class="name">Change & Adoption</div>
+          <div class="value" id="score_change">0.0</div>
+          <div class="small">Avg per question</div>
+        </div>
+      </div>
+      <div class="print-note">Scale: 0 = Not in place, 1 = Ad-hoc, 2 = Basic, 3 = Defined, 4 = Strong, 5 = Best-in-class.</div>
+    </section>
+
+    <!-- STRATEGY -->
+    <section class="card section" data-section="strategy">
+      <div class="section-title">
+        <h2>1) Strategy & Leadership</h2>
+        <div class="scorebox">
+          <span class="pill" id="pill_strategy">0.0</span>
+          <span class="help">Avg score</span>
+        </div>
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">AI vision is defined and aligned to business objectives.</div>
+          <div class="qdesc">Clear priorities (revenue, efficiency, risk reduction, customer experience).</div>
+        </div>
+        <select name="strategy_q1" class="score" data-section="strategy">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="strategy_q1_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Executive sponsorship and funding are committed.</div>
+          <div class="qdesc">Named sponsor, budget line, and decision authority.</div>
+        </div>
+        <select name="strategy_q2" class="score" data-section="strategy">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="strategy_q2_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">AI success metrics/KPIs are defined.</div>
+          <div class="qdesc">E.g., time saved, conversion lift, error reduction, SLA improvement.</div>
+        </div>
+        <select name="strategy_q3" class="score" data-section="strategy">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="strategy_q3_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Portfolio of AI use cases is identified and prioritized.</div>
+          <div class="qdesc">Ranking by value, feasibility, risk, and time-to-impact.</div>
+        </div>
+        <select name="strategy_q4" class="score" data-section="strategy">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="strategy_q4_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">AI operating model is defined.</div>
+          <div class="qdesc">Who owns models, data, approvals, and ongoing support.</div>
+        </div>
+        <select name="strategy_q5" class="score" data-section="strategy">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="strategy_q5_notes" placeholder="Notes / evidence" />
+      </div>
+    </section>
+
+    <!-- DATA -->
+    <section class="card section" data-section="data">
+      <div class="section-title">
+        <h2>2) Data Readiness</h2>
+        <div class="scorebox">
+          <span class="pill" id="pill_data">0.0</span>
+          <span class="help">Avg score</span>
+        </div>
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Critical data sources are known and accessible.</div>
+          <div class="qdesc">Ownership, location, and access paths are documented.</div>
+        </div>
+        <select name="data_q1" class="score" data-section="data">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="data_q1_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Data quality is sufficient for AI use.</div>
+          <div class="qdesc">Completeness, accuracy, timeliness, missing fields understood.</div>
+        </div>
+        <select name="data_q2" class="score" data-section="data">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="data_q2_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Data is labeled/structured enough for targeted models.</div>
+          <div class="qdesc">Schemas or taxonomies exist; unstructured data is manageable.</div>
+        </div>
+        <select name="data_q3" class="score" data-section="data">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="data_q3_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Data governance is in place.</div>
+          <div class="qdesc">Policies for classification, lineage, retention, and usage approval.</div>
+        </div>
+        <select name="data_q4" class="score" data-section="data">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="data_q4_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Privacy/legal status of data is understood.</div>
+          <div class="qdesc">PII/PHI/IP constraints documented; consent and contracts considered.</div>
+        </div>
+        <select name="data_q5" class="score" data-section="data">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="data_q5_notes" placeholder="Notes / evidence" />
+      </div>
+    </section>
+
+    <!-- TECH -->
+    <section class="card section" data-section="tech">
+      <div class="section-title">
+        <h2>3) Technology & Architecture</h2>
+        <div class="scorebox">
+          <span class="pill" id="pill_tech">0.0</span>
+          <span class="help">Avg score</span>
+        </div>
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Current systems can integrate AI outputs.</div>
+          <div class="qdesc">APIs, workflows, automation tools, or UI touchpoints exist.</div>
+        </div>
+        <select name="tech_q1" class="score" data-section="tech">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="tech_q1_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Infrastructure can support AI workloads.</div>
+          <div class="qdesc">Cloud/on-prem capacity, scaling, GPU/compute availability.</div>
+        </div>
+        <select name="tech_q2" class="score" data-section="tech">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="tech_q2_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Tools for model deployment/monitoring exist or are planned.</div>
+          <div class="qdesc">MLOps, logging, drift detection, rollback, A/B testing.</div>
+        </div>
+        <select name="tech_q3" class="score" data-section="tech">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="tech_q3_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Data pipelines are reliable and automated.</div>
+          <div class="qdesc">ETL/ELT, streaming/batch, versioning, SLAs.</div>
+        </div>
+        <select name="tech_q4" class="score" data-section="tech">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="tech_q4_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Vendor/stack decisions are rationalized.</div>
+          <div class="qdesc">Build vs buy, LLM provider plan, cost controls, SLAs.</div>
+        </div>
+        <select name="tech_q5" class="score" data-section="tech">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="tech_q5_notes" placeholder="Notes / evidence" />
+      </div>
+    </section>
+
+    <!-- PEOPLE -->
+    <section class="card section" data-section="people">
+      <div class="section-title">
+        <h2>4) People, Skills & Culture</h2>
+        <div class="scorebox">
+          <span class="pill" id="pill_people">0.0</span>
+          <span class="help">Avg score</span>
+        </div>
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">AI-relevant roles exist or can be staffed.</div>
+          <div class="qdesc">Product owner, data/ML engineers, analysts, security, legal.</div>
+        </div>
+        <select name="people_q1" class="score" data-section="people">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="people_q1_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Staff has baseline AI literacy.</div>
+          <div class="qdesc">Understanding of what AI can/can’t do; prompt habits; risks.</div>
+        </div>
+        <select name="people_q2" class="score" data-section="people">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="people_q2_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Org culture supports experimentation.</div>
+          <div class="qdesc">Tolerance for pilots, learning, measured failure.</div>
+        </div>
+        <select name="people_q3" class="score" data-section="people">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="people_q3_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Cross-functional collaboration is strong.</div>
+          <div class="qdesc">Data/IT/business/security work together without friction.</div>
+        </div>
+        <select name="people_q4" class="score" data-section="people">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="people_q4_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div>
+          <div class="qtext">Training/upskilling plan is in place.</div>
+          <div class="qdesc">Formal path for users, admins, and advanced practitioners.</div>
+        </div>
+        <select name="people_q5" class="score" data-section="people">
+          <option value="">Select…</option>
+          <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="people_q5_notes" placeholder="Notes / evidence" />
+      </div>
+    </section>
+
+    <!-- PROCESS -->
+    <section class="card section" data-section="process">
+      <div class="section-title">
+        <h2>5) Process & Operations</h2>
+        <div class="scorebox">
+          <span class="pill" id="pill_process">0.0</span>
+          <span class="help">Avg score</span>
+        </div>
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Processes are documented and measurable.</div>
+          <div class="qdesc">Inputs/outputs are clear enough to automate or augment.</div></div>
+        <select name="process_q1" class="score" data-section="process">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="process_q1_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">A pilot/POC method is understood.</div>
+          <div class="qdesc">Test-learn-scale, success gates, timelines, ownership.</div></div>
+        <select name="process_q2" class="score" data-section="process">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="process_q2_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Operational impact is planned.</div>
+          <div class="qdesc">Support, monitoring, escalation, and workload shifts.</div></div>
+        <select name="process_q3" class="score" data-section="process">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="process_q3_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">AI is integrated into workflows (not bolted on).</div>
+          <div class="qdesc">Clear handoffs between humans and systems.</div></div>
+        <select name="process_q4" class="score" data-section="process">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="process_q4_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">ROI tracking is planned post-launch.</div>
+          <div class="qdesc">“Before/after” measurement and continuous iteration.</div></div>
+        <select name="process_q5" class="score" data-section="process">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="process_q5_notes" placeholder="Notes / evidence" />
+      </div>
+    </section>
+
+    <!-- RISK -->
+    <section class="card section" data-section="risk">
+      <div class="section-title">
+        <h2>6) Security, Risk & Governance</h2>
+        <div class="scorebox">
+          <span class="pill" id="pill_risk">0.0</span>
+          <span class="help">Avg score</span>
+        </div>
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Security review path exists for AI tools.</div>
+          <div class="qdesc">Vendor due diligence, SOC2/ISO, pen-test, access rules.</div></div>
+        <select name="risk_q1" class="score" data-section="risk">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="risk_q1_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Policies for safe AI use are defined.</div>
+          <div class="qdesc">Prompting rules, prohibited data, logging, human review.</div></div>
+        <select name="risk_q2" class="score" data-section="risk">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="risk_q2_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Regulatory/compliance requirements are addressed.</div>
+          <div class="qdesc">HIPAA, GDPR, FERPA, PCI, industry-specific rules.</div></div>
+        <select name="risk_q3" class="score" data-section="risk">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="risk_q3_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Model risk is understood and mitigated.</div>
+          <div class="qdesc">Bias, hallucination, drift, explainability, audit trails.</div></div>
+        <select name="risk_q4" class="score" data-section="risk">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="risk_q4_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Incident response for AI is planned.</div>
+          <div class="qdesc">What happens if output is wrong/harmful or data leaks.</div></div>
+        <select name="risk_q5" class="score" data-section="risk">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="risk_q5_notes" placeholder="Notes / evidence" />
+      </div>
+    </section>
+
+    <!-- CHANGE -->
+    <section class="card section" data-section="change">
+      <div class="section-title">
+        <h2>7) Change Management & Adoption</h2>
+        <div class="scorebox">
+          <span class="pill" id="pill_change">0.0</span>
+          <span class="help">Avg score</span>
+        </div>
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Stakeholders are engaged early.</div>
+          <div class="qdesc">Users, managers, IT, legal/security involved in planning.</div></div>
+        <select name="change_q1" class="score" data-section="change">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="change_q1_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Communication plan exists for rollout.</div>
+          <div class="qdesc">What changes, who benefits, and how to get help.</div></div>
+        <select name="change_q2" class="score" data-section="change">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="change_q2_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">User enablement & support are ready.</div>
+          <div class="qdesc">Training, documentation, champions, help desk path.</div></div>
+        <select name="change_q3" class="score" data-section="change">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="change_q3_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Adoption is measured and iterated.</div>
+          <div class="qdesc">Usage analytics + feedback loops.</div></div>
+        <select name="change_q4" class="score" data-section="change">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="change_q4_notes" placeholder="Notes / evidence" />
+      </div>
+
+      <div class="question">
+        <div><div class="qtext">Workforce impact is considered.</div>
+          <div class="qdesc">Role changes, reskilling, policy on AI assistance.</div></div>
+        <select name="change_q5" class="score" data-section="change">
+          <option value="">Select…</option><option>0</option><option>1</option><option>2</option>
+          <option>3</option><option>4</option><option>5</option>
+        </select>
+        <input type="text" name="change_q5_notes" placeholder="Notes / evidence" />
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section class="card">
+      <div class="section-title">
+        <h2>8) Use-Case Opportunity & Priorities</h2>
+        <div class="help">Pick likely wins and assess feasibility.</div>
+      </div>
+
+      <label>High-Value Areas (check all that apply)</label>
+      <div class="checkbox-grid">
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Customer support automation"/> Customer support automation</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Internal knowledge assistant"/> Internal knowledge assistant</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Document summarization"/> Document summarization</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Marketing content generation"/> Marketing content generation</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Sales enablement & proposals"/> Sales enablement & proposals</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Forecasting & planning"/> Forecasting & planning</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Quality / compliance review"/> Quality / compliance review</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Workflow automation"/> Workflow automation</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Personal productivity copilots"/> Personal productivity copilots</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Fraud / anomaly detection"/> Fraud / anomaly detection</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Recommendation / personalization"/> Recommendation / personalization</label>
+        <label class="check"><input type="checkbox" name="usecase_areas" value="Other"/> Other</label>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="row">
+        <div>
+          <label>Top 3 Use Cases (describe)</label>
+          <textarea name="top_usecases" placeholder="1) …&#10;2) …&#10;3) …"></textarea>
+        </div>
+        <div>
+          <label>Expected Value & Owner</label>
+          <textarea name="usecase_value_owner" placeholder="Value estimate + business owner for each."></textarea>
+        </div>
+        <div>
+          <label>Feasibility / Constraints</label>
+          <textarea name="usecase_constraints" placeholder="Data gaps, integration needs, policy limits, change issues."></textarea>
+        </div>
+        <div>
+          <label>Quick-Win Candidate?</label>
+          <select name="quickwin">
+            <option value="">Select…</option>
+            <option>Yes — can pilot in 2–6 weeks</option>
+            <option>Maybe — needs prep work</option>
+            <option>No — long-term/complex</option>
+          </select>
+          <div style="margin-top:8px;">
+            <label>Why / Notes</label>
+            <textarea name="quickwin_notes"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL NOTES -->
+    <section class="card">
+      <div class="section-title">
+        <h2>9) Overall Assessment Notes & Recommendations</h2>
+        <div class="help">Your synthesis and next steps.</div>
+      </div>
+      <label>Key Strengths</label>
+      <textarea name="strengths" placeholder="What’s already strong and can be leveraged."></textarea>
+
+      <label style="margin-top:8px;">Key Gaps / Risks</label>
+      <textarea name="gaps" placeholder="What must be improved before scaling AI."></textarea>
+
+      <label style="margin-top:8px;">Recommended Next Steps (30/60/90)</label>
+      <textarea name="next_steps" placeholder="30 days: …&#10;60 days: …&#10;90 days: …"></textarea>
+    </section>
+
+  </form>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const sw = document.getElementById("themeSwitch");
+      if (sw) {
+        sw.addEventListener("change", () => applyTheme(sw.checked ? "light" : "dark"));
+      }
+
+      scoreSelects = Array.from(document.querySelectorAll('select.score'));
+      scoreSelects.forEach(s => s.addEventListener('change', updateScores));
+      document.addEventListener('input', saveDraft);
+
+      initTheme();
+      loadDraft();
+      updateScores();
+    });
+
+    function applyTheme(theme){
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("ai_readiness_theme", theme);
+
+      const sw = document.getElementById("themeSwitch");
+      const label = document.getElementById("themeLabel");
+      const isLight = theme === "light";
+      if (sw) sw.checked = isLight;
+      if (label) label.textContent = isLight ? "Light mode" : "Dark mode";
+    }
+
+    function initTheme(){
+      applyTheme(localStorage.getItem("ai_readiness_theme") || "dark");
+    }
+
+    let scoreSelects = [];
+
+    function getSectionScores(section){
+      const sel = scoreSelects.filter(x => x.dataset.section === section);
+      const vals = sel.map(x => x.value).filter(v => v !== "").map(Number);
+      if(!vals.length) return {avg:0, count:0};
+      const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+      return {avg, count: vals.length};
+    }
+
+    function readinessLabel(score){
+      if(score < 1.5) return {text:"Not ready — foundational work needed", cls:"bad"};
+      if(score < 2.5) return {text:"Early readiness — start with narrow pilots", cls:"warn"};
+      if(score < 3.5) return {text:"Moderately ready — pilot and build governance", cls:"warn"};
+      if(score < 4.3) return {text:"Ready — scale with discipline", cls:"good"};
+      return {text:"Highly ready — optimize and innovate", cls:"good"};
+    }
+
+    function setPill(id, avg){
+      const pill = document.getElementById(id);
+      if(!pill) return;
+      pill.textContent = avg.toFixed(1);
+      pill.classList.remove("good","warn","bad");
+      pill.classList.add(readinessLabel(avg).cls);
+    }
+
+    function updateScores(){
+      const sections = ["strategy","data","tech","people","process","risk","change"];
+      let sum = 0, n = 0;
+
+      sections.forEach(sec=>{
+        const {avg, count} = getSectionScores(sec);
+        if(count){ sum += avg; n++; }
+
+        const el = document.getElementById("score_"+sec);
+        if(el) el.textContent = avg.toFixed(1);
+        setPill("pill_"+sec, avg);
+      });
+
+      const overall = n ? (sum/n) : 0;
+      document.getElementById("overallScore").textContent = overall.toFixed(1) + " / 5";
+      document.getElementById("overallLabel").textContent = readinessLabel(overall).text;
+
+      saveDraft();
+    }
+
+    function formToJSON(){
+      const form = document.getElementById("aiReadinessForm");
+      const out = {};
+      const elements = form.querySelectorAll("input, textarea, select");
+      elements.forEach(el=>{
+        if(!el.name) return;
+        if(el.type === "checkbox"){
+          if(!out[el.name]) out[el.name] = [];
+          if(el.checked) out[el.name].push(el.value);
+        }else{
+          out[el.name] = el.value;
+        }
+      });
+
+      const sections = ["strategy","data","tech","people","process","risk","change"];
+      out._scores = {};
+      sections.forEach(sec=>{
+        const {avg,count} = getSectionScores(sec);
+        out._scores[sec] = {avg:+avg.toFixed(2), answered:count};
+      });
+      const overall = sections.map(s=>getSectionScores(s)).filter(x=>x.count).map(x=>x.avg);
+      out._scores.overall = overall.length ? +(overall.reduce((a,b)=>a+b,0)/overall.length).toFixed(2) : 0;
+      out._scores.overall_label = readinessLabel(out._scores.overall).text;
+
+      return out;
+    }
+
+    function saveDraft(){
+      try{ localStorage.setItem("ai_readiness_draft", JSON.stringify(formToJSON())); }catch(e){}
+    }
+
+    function loadDraft(){
+      try{
+        const raw = localStorage.getItem("ai_readiness_draft");
+        if(!raw) return;
+        const data = JSON.parse(raw);
+        const form = document.getElementById("aiReadinessForm");
+
+        for(const [name, val] of Object.entries(data)){
+          const els = form.querySelectorAll(`[name="${name}"]`);
+          if(!els.length) continue;
+          if(els[0].type === "checkbox"){
+            els.forEach(el => el.checked = (val || []).includes(el.value));
+          }else{
+            els[0].value = val ?? "";
+          }
+        }
+      }catch(e){}
+    }
+
+    function exportJSON(){
+      const data = formToJSON();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (data.client_org || "AI_Readiness_Assessment") + ".json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadHTML(){
+      const doc = document.documentElement.cloneNode(true);
+      const cloneForm = doc.querySelector("#aiReadinessForm");
+      const liveForm = document.querySelector("#aiReadinessForm");
+      const liveEls = liveForm.querySelectorAll("input, textarea, select");
+
+      liveEls.forEach(live=>{
+        if(!live.name) return;
+        const clones = cloneForm.querySelectorAll(`[name="${live.name}"]`);
+        if(!clones.length) return;
+
+        if(live.type === "checkbox"){
+          clones.forEach(c => c.checked = live.checked);
+        }else if(live.tagName === "TEXTAREA"){
+          clones[0].textContent = live.value;
+          clones[0].setAttribute("value", live.value);
+        }else{
+          clones[0].setAttribute("value", live.value);
+          clones[0].value = live.value;
+        }
+      });
+
+      const html = "<!DOCTYPE html>\n" + doc.outerHTML;
+      const blob = new Blob([html], {type:"text/html"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const client = document.querySelector('[name="client_org"]').value || "AI_Readiness_Assessment";
+      a.href = url;
+      a.download = client.replace(/[^a-z0-9_\-]+/gi,"_") + "_filled.html";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetForm(){
+      if(!confirm("Reset the assessment? This clears fields and local draft.")) return;
+      document.getElementById("aiReadinessForm").reset();
+      localStorage.removeItem("ai_readiness_draft");
+      updateScores();
+    }
+
+    function generatePDF(){
+      const data = formToJSON();
+      const org = data.client_org || "Client";
+      const jsPDF = window.jspdf && window.jspdf.jsPDF;
+
+      if(!jsPDF){
+        alert("PDF library didn't load.");
+        return;
+      }
+
+      const doc = new jsPDF({unit:"pt", format:"letter"});
+      const margin = 48;
+      let y = margin;
+
+      doc.setFont("helvetica","bold"); doc.setFontSize(18);
+      doc.text("AI Readiness Assessment Report", margin, y); y += 18;
+
+      doc.setFontSize(12); doc.setFont("helvetica","normal");
+      doc.text(`Client: ${org}`, margin, y); y += 14;
+
+      const scoreRows = [
+        ["Strategy & Leadership", data._scores.strategy.avg.toFixed(2)],
+        ["Data Readiness", data._scores.data.avg.toFixed(2)],
+        ["Technology & Architecture", data._scores.tech.avg.toFixed(2)],
+        ["People, Skills & Culture", data._scores.people.avg.toFixed(2)],
+        ["Process & Operations", data._scores.process.avg.toFixed(2)],
+        ["Security, Risk & Governance", data._scores.risk.avg.toFixed(2)],
+        ["Change Mgmt & Adoption", data._scores.change.avg.toFixed(2)],
+        ["Overall Readiness", data._scores.overall.toFixed(2)],
+        ["Overall Label", data._scores.overall_label]
+      ];
+
+      doc.autoTable({
+        startY: y+6,
+        head: [["Category", "Score"]],
+        body: scoreRows,
+        theme: "grid",
+        styles: {font:"helvetica", fontSize:10, cellPadding:4},
+        headStyles: {fillColor:[204,62,80], textColor:255},
+        margin: {left:margin, right:margin}
+      });
+
+      doc.save(`${org.replace(/[^a-z0-9_\-]+/gi,"_")}_AI_Readiness_Report.pdf`);
+    }
+  </script>
+</body>
+</html>
